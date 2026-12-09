@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700;800&family=Alegreya:ital,wght@0,400;0,600;0,700;1,400&family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="app.css?v=20261209c">
+  <link rel="stylesheet" href="app.css?v=20261209d">
 </head>
 <body>
 
@@ -506,17 +506,22 @@
 
   <!-- MODAL: ADD / EDIT ITEM (Strictly Two Locations) -->
   <div class="modal-overlay" id="item-form-modal" onclick="closeModalOnOverlay(event, 'item-form-modal')">
-    <div class="modal-content modal-md">
+    <div class="modal-content modal-lg">
       <div class="modal-header">
         <h2 id="item-form-title">Add New Stock</h2>
         <button class="modal-close" onclick="closeModal('item-form-modal')">×</button>
       </div>
       <form id="item-form" onsubmit="handleItemFormSubmit(event)">
         <input type="hidden" id="form-item-id">
-        <div class="modal-body form-grid">
-          <div class="form-group full-width">
+        <div class="modal-body form-grid form-grid-wide">
+          <div class="form-group span-2">
             <label>Item / Lot Name *</label>
             <input type="text" id="form-name" required placeholder="e.g. Reclaimed White Oak Beams (8x8 x 14')">
+          </div>
+
+          <div class="form-group">
+            <label>SKU (Auto-generated if blank)</label>
+            <input type="text" id="form-sku" placeholder="Auto-generated">
           </div>
 
           <div class="form-group">
@@ -540,11 +545,6 @@
               <option value="HDW">Hardware &amp; Industrial (HDW)</option>
               <option value="MISC">Miscellaneous (MISC)</option>
             </select>
-          </div>
-
-          <div class="form-group">
-            <label>SKU (Auto-generated if blank)</label>
-            <input type="text" id="form-sku" placeholder="Auto-generated">
           </div>
 
           <div class="form-group">
@@ -603,12 +603,12 @@
             </select>
           </div>
 
-          <div class="form-group full-width">
+          <div class="form-group span-2">
             <label>Provenance &amp; Description</label>
-            <textarea id="form-desc" rows="3" placeholder="Condition, grain density, historical notes, saw marks..."></textarea>
+            <textarea id="form-desc" rows="2" placeholder="Condition, grain density, historical notes, saw marks..."></textarea>
           </div>
 
-          <div class="form-group full-width checkbox-row">
+          <div class="form-group checkbox-row" style="justify-content: center;">
             <label><input type="checkbox" id="form-chairish"> Ready for Chairish Batch Listing</label>
             <label><input type="checkbox" id="form-marketplace"> Ready for Facebook Marketplace &amp; Craigslist</label>
           </div>
@@ -947,6 +947,6 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="app.js?v=20261209c"></script>
+  <script src="app.js?v=20261209d"></script>
 </body>
 </html>

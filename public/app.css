@@ -1440,8 +1440,37 @@ body {
   gap: 16px;
 }
 
+.form-grid-wide {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 14px;
+  padding: 16px 22px;
+}
+
+#item-form-modal .modal-header,
+#item-form-modal .modal-footer {
+  padding: 12px 22px;
+}
+
 .full-width {
   grid-column: span 2;
+}
+
+.form-grid-wide .full-width {
+  grid-column: span 3;
+}
+
+.form-grid-wide .span-2 {
+  grid-column: span 2;
+}
+
+@media (max-width: 768px) {
+  .form-grid-wide {
+    grid-template-columns: 1fr;
+  }
+  .form-grid-wide .full-width,
+  .form-grid-wide .span-2 {
+    grid-column: span 1;
+  }
 }
 
 .checkbox-row {
