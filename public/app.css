@@ -1178,12 +1178,9 @@ body {
   background: var(--cream-card);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
-  margin: 0 auto;
+  margin: 0 auto 24px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   border: 1px solid var(--border);
   width: 100%;
 }
@@ -1191,9 +1188,6 @@ body {
 .modal-content > form {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
 }
 
 .modal-lg { max-width: 960px; }
