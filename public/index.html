@@ -71,30 +71,6 @@
     </div>
   </section>
 
-  <!-- Navigation Tabs -->
-  <nav class="app-tabs">
-    <div class="tabs-inner">
-      <button class="tab-btn active" data-tab="catalog-tab">
-        <span class="tab-icon">🪵</span> Inventory Catalog &amp; Stock
-      </button>
-      <button class="tab-btn" data-tab="locations-tab">
-        <span class="tab-icon">🏢</span> Locations (Workshop &amp; Studio)
-      </button>
-      <button class="tab-btn" data-tab="calculator-tab">
-        <span class="tab-icon">📐</span> Timber &amp; Price Yard Calculator
-      </button>
-      <button class="tab-btn" data-tab="mill-tab">
-        <span class="tab-icon">⚙️</span> Florez Millwork Tracking
-      </button>
-      <button class="tab-btn" data-tab="listing-tab">
-        <span class="tab-icon">📢</span> Omnichannel Lister (FB / Chairish)
-      </button>
-      <button class="tab-btn" data-tab="logs-tab">
-        <span class="tab-icon">📜</span> Audit History
-      </button>
-    </div>
-  </nav>
-
   <!-- Main Content Container -->
   <main class="app-main">
 
@@ -123,6 +99,10 @@
             <option value="FUR">Furniture &amp; Display (FUR)</option>
             <option value="ART">Art &amp; Collectibles (ART)</option>
             <option value="HDW">Hardware &amp; Industrial (HDW)</option>
+          </select>
+
+          <select id="filter-species" onchange="applyFilters()">
+            <option value="ALL">All Wood Types</option>
           </select>
 
           <select id="filter-status" onchange="applyFilters()">
@@ -193,7 +173,6 @@
               <th style="width: 38px; text-align: center;">
                 <input type="checkbox" id="select-all-header" onchange="toggleSelectAllVisible(this.checked)" title="Select all visible lots">
               </th>
-              <th style="width: 70px;">Photo</th>
               <th style="width: 130px;">SKU</th>
               <th>Item / Lot Name</th>
               <th>Location</th>
@@ -629,11 +608,6 @@
             <textarea id="form-desc" rows="3" placeholder="Condition, grain density, historical notes, saw marks..."></textarea>
           </div>
 
-          <div class="form-group full-width">
-            <label>Photo URL / File</label>
-            <input type="text" id="form-photo" placeholder="/assets/photos/beams.jpg or /assets/photos/florez/item_1.jpg">
-          </div>
-
           <div class="form-group full-width checkbox-row">
             <label><input type="checkbox" id="form-chairish"> Ready for Chairish Batch Listing</label>
             <label><input type="checkbox" id="form-marketplace"> Ready for Facebook Marketplace &amp; Craigslist</label>
@@ -663,13 +637,6 @@
 
       <div class="modal-body">
         <div class="detail-grid">
-          <div class="detail-gallery">
-            <div class="main-photo-frame">
-              <img id="detail-main-img" src="assets/photos/beams.jpg" alt="Selected item photo">
-            </div>
-            <div class="photo-thumbnails" id="detail-thumbnails"></div>
-          </div>
-
           <div class="detail-specs">
             <div class="spec-card">
               <h3>Dimensions &amp; Physical Stock</h3>

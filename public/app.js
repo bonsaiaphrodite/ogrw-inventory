@@ -127,6 +127,7 @@ async function loadItems() {
     if (!res.ok) throw new Error('Failed to load items');
     state.items = await res.json();
     state.filteredItems = [...state.items];
+    populateSpeciesFilter();
     renderInventory();
     populateListerDropdown();
     populateMillItemDropdown();
@@ -252,13 +253,35 @@ function filterByCategory(code, element) {
   applyFilters();
 }
 
+function populateSpeciesFilter() {
+  const select = document.getElementById('filter-species');
+  if (!select) return;
+
+  const currentVal = select.value || 'ALL';
+  const speciesSet = new Set();
+  state.items.forEach(it => {
+    const sp = (it.species_material || '').trim();
+    if (sp) speciesSet.add(sp);
+  });
+
+  const sortedSpecies = Array.from(speciesSet).sort((a, b) => a.localeCompare(b));
+  select.innerHTML = `<option value="ALL">All Wood Types</option>` +
+    sortedSpecies.map(sp => `<option value="${sp.replace(/"/g, '&quot;')}">${sp}</option>`).join('');
+
+  if (currentVal !== 'ALL' && speciesSet.has(currentVal)) {
+    select.value = currentVal;
+  } else {
+    select.value = 'ALL';
+  }
+}
+
 function filterByLocationDirect(locationName) {
   // Switch to catalog tab
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
 
-  document.querySelector('[data-tab="catalog-tab"]').classList.add('active');
-  document.getElementById('catalog-tab').classList.add('active');
+  document.querySelector('[data-tab="catalog-tab"]')?.classList.add('active');
+  document.getElementById('catalog-tab')?.classList.add('active');
 
   document.getElementById('filter-location').value = locationName;
   applyFilters();
@@ -273,6 +296,7 @@ function applyFilters() {
   const search = document.getElementById('filter-search').value.toLowerCase().trim();
   const location = document.getElementById('filter-location').value;
   const category = document.getElementById('filter-category').value;
+  const species = document.getElementById('filter-species')?.value || 'ALL';
   const status = document.getElementById('filter-status').value;
   const sort = document.getElementById('filter-sort').value;
 
@@ -294,6 +318,7 @@ function applyFilters() {
         return false;
       }
     }
+    if (species !== 'ALL' && (it.species_material || '').trim() !== species) return false;
     if (status !== 'ALL' && it.status !== status) return false;
 
     return true;
@@ -349,6 +374,8 @@ function resetFilters() {
   document.getElementById('filter-search').value = '';
   document.getElementById('filter-location').value = 'ALL';
   document.getElementById('filter-category').value = 'ALL';
+  const speciesFilter = document.getElementById('filter-species');
+  if (speciesFilter) speciesFilter.value = 'ALL';
   document.getElementById('filter-status').value = 'ALL';
   document.getElementById('filter-sort').value = 'catalog';
 
@@ -403,13 +430,12 @@ function renderTable() {
   if (!tbody) return;
 
   if (state.filteredItems.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="11" style="text-align: center; padding: 40px; color: var(--muted);">No inventory lots match the current filter criteria.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 40px; color: var(--muted);">No inventory lots match the current filter criteria.</td></tr>`;
     updateBatchActionBar();
     return;
   }
 
   tbody.innerHTML = state.filteredItems.map(it => {
-    const photo = it.primary_photo || '/assets/photos/beams.jpg';
     let volumeDisplay = '—';
     if (it.board_feet > 0) volumeDisplay = `${it.board_feet.toLocaleString()} BF`;
     else if (it.square_feet > 0) volumeDisplay = `${it.square_feet.toLocaleString()} Sq Ft`;
@@ -421,9 +447,6 @@ function renderTable() {
       <tr class="${isSelected ? 'selected-row' : ''}">
         <td style="text-align: center;">
           <input type="checkbox" class="row-select-checkbox" data-id="${it.id}" ${isSelected ? 'checked' : ''} onchange="handleRowCheckboxChange(this, ${it.id})">
-        </td>
-        <td>
-          <img src="${photo}" class="row-thumb" alt="${it.name}" onclick="openItemDetail(${it.id})" onerror="this.onerror=null; this.src='/assets/photos/beams.jpg';">
         </td>
         <td>
           <span class="sku-tag" onclick="openItemDetail(${it.id})" style="cursor: pointer;">${it.sku}</span>
@@ -477,7 +500,6 @@ function renderGrid() {
   }
 
   container.innerHTML = state.filteredItems.map(it => {
-    const photo = it.primary_photo || '/assets/photos/beams.jpg';
     let volumeDisplay = '';
     if (it.board_feet > 0) volumeDisplay = `${it.board_feet.toLocaleString()} BF`;
     else if (it.square_feet > 0) volumeDisplay = `${it.square_feet.toLocaleString()} Sq Ft`;
@@ -486,14 +508,13 @@ function renderGrid() {
 
     return `
       <div class="grid-card" onclick="openItemDetail(${it.id})">
-        <div class="grid-img-wrap">
-          <img src="${photo}" class="grid-img" alt="${it.name}" loading="lazy" onerror="this.onerror=null; this.src='/assets/photos/beams.jpg';">
-          <div class="grid-badge">${getStatusBadge(it.status)}</div>
-        </div>
         <div class="grid-body">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
             <span class="grid-sku">${it.sku}</span>
-            ${getLocationBadge(it.yard_location)}
+            <div style="display: flex; align-items: center; gap: 4px;">
+              ${getLocationBadge(it.yard_location)}
+              ${getStatusBadge(it.status)}
+            </div>
           </div>
           <h3 class="grid-title">${it.name}</h3>
           <div class="grid-details-row">
@@ -695,7 +716,6 @@ async function openItemDetail(id) {
       millSec.style.display = 'none';
     }
 
-    renderDetailPhotos(it, data.photos);
     openModal('detail-modal');
   } catch (err) {
     console.error('Error loading item detail:', err);
@@ -743,7 +763,6 @@ function openNewItemModal() {
   document.getElementById('form-item-id').value = '';
   document.getElementById('item-form-title').innerText = 'Add New Stock Entry';
   document.getElementById('form-location').value = 'Florez Workshop';
-  document.getElementById('form-photo').value = '/assets/photos/beams.jpg';
   openModal('item-form-modal');
 }
 
@@ -768,7 +787,6 @@ function openEditItemModal(id) {
   document.getElementById('form-target-price').value = it.target_price || '';
   document.getElementById('form-status').value = it.status || 'Available';
   document.getElementById('form-desc').value = it.description || '';
-  document.getElementById('form-photo').value = it.primary_photo || '';
   document.getElementById('form-chairish').checked = it.chairish_ready === 1;
   document.getElementById('form-marketplace').checked = it.marketplace_ready === 1;
 
@@ -803,7 +821,6 @@ async function handleItemFormSubmit(e) {
     target_price: document.getElementById('form-target-price').value,
     status: document.getElementById('form-status').value,
     description: document.getElementById('form-desc').value,
-    primary_photo: document.getElementById('form-photo').value,
     chairish_ready: document.getElementById('form-chairish').checked ? 1 : 0,
     marketplace_ready: document.getElementById('form-marketplace').checked ? 1 : 0
   };
@@ -1061,8 +1078,8 @@ function openListerForItem(itemId) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
 
-  document.querySelector('[data-tab="listing-tab"]').classList.add('active');
-  document.getElementById('listing-tab').classList.add('active');
+  document.querySelector('[data-tab="listing-tab"]')?.classList.add('active');
+  document.getElementById('listing-tab')?.classList.add('active');
 
   const select = document.getElementById('lister-item-select');
   if (select) {
@@ -1080,7 +1097,6 @@ async function loadListingCopy(itemId) {
 
     const it = data.item;
     document.getElementById('lister-item-card').innerHTML = `
-      <img src="${it.primary_photo || 'assets/photos/beams.jpg'}" style="width: 100%; height: 140px; object-fit: cover; border-radius: 3px; margin-bottom: 8px;" onerror="this.src='assets/photos/beams.jpg'">
       <h4>${it.name}</h4>
       <div style="font-size: 0.78rem; color: var(--muted); margin: 4px 0;">SKU: ${it.sku} · Location: ${it.yard_location}</div>
       <div class="highlight-gold" style="font-weight: 700; font-size: 1.1rem;">$${it.target_price.toLocaleString()}</div>
