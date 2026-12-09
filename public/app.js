@@ -778,9 +778,9 @@ function openEditItemModal(id) {
   document.getElementById('form-sku').value = it.sku || '';
   document.getElementById('form-species').value = it.species_material || '';
   document.getElementById('form-dim-display').value = it.dimensions_display || '';
-  document.getElementById('form-thick').value = it.thickness_in || '';
-  document.getElementById('form-width').value = it.width_in || '';
-  document.getElementById('form-length').value = it.length_ft || '';
+  document.getElementById('form-thick').value = it.thickness_in && it.thickness_in !== 0 ? it.thickness_in : '';
+  document.getElementById('form-width').value = it.width_in && it.width_in !== 0 ? it.width_in : '';
+  document.getElementById('form-length').value = it.length_ft && it.length_ft !== 0 ? it.length_ft : '';
   document.getElementById('form-pieces').value = it.pieces || 1;
   document.getElementById('form-bf').value = it.board_feet || '';
   document.getElementById('form-sqft').value = it.square_feet || '';
@@ -805,16 +805,30 @@ async function handleItemFormSubmit(e) {
   const id = document.getElementById('form-item-id').value;
   const isEdit = Boolean(id);
 
+  const thickVal = document.getElementById('form-thick').value.trim();
+  const widthVal = document.getElementById('form-width').value.trim();
+  const lengthVal = document.getElementById('form-length').value.trim();
+  let dimDisplay = document.getElementById('form-dim-display').value.trim();
+
+  if (!dimDisplay && (thickVal || widthVal || lengthVal)) {
+    const parts = [];
+    if (thickVal) parts.push(`${thickVal}"`);
+    if (widthVal) parts.push(`${widthVal}"`);
+    if (lengthVal) parts.push(`${lengthVal}'`);
+    dimDisplay = parts.join(' x ');
+    if (!thickVal && widthVal && !lengthVal) dimDisplay = `${widthVal}" wide`;
+  }
+
   const payload = {
     name: document.getElementById('form-name').value,
     yard_location: document.getElementById('form-location').value,
     category_code: document.getElementById('form-category').value,
     sku: document.getElementById('form-sku').value,
     species_material: document.getElementById('form-species').value,
-    dimensions_display: document.getElementById('form-dim-display').value,
-    thickness_in: document.getElementById('form-thick').value,
-    width_in: document.getElementById('form-width').value,
-    length_ft: document.getElementById('form-length').value,
+    dimensions_display: dimDisplay,
+    thickness_in: thickVal,
+    width_in: widthVal,
+    length_ft: lengthVal,
     pieces: document.getElementById('form-pieces').value,
     board_feet: document.getElementById('form-bf').value,
     square_feet: document.getElementById('form-sqft').value,

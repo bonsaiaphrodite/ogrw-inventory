@@ -77,10 +77,18 @@ function logAction(db, itemId, action, details, user = 'Erin / Jim Morgan') {
 }
 
 // Calculate board feet and weight based on dimensions and species
+function normalizeDimValue(val) {
+  if (val === undefined || val === null) return 0;
+  const s = String(val).trim();
+  if (!s) return 0;
+  return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : s;
+}
+
 function calculateMetrics(item, db) {
-  const t = parseFloat(item.thickness_in) || 0;
-  const w = parseFloat(item.width_in) || 0;
-  const l = parseFloat(item.length_ft) || 0;
+  const isNum = (v) => v !== undefined && v !== null && /^\d+(\.\d+)?$/.test(String(v).trim());
+  const t = isNum(item.thickness_in) ? parseFloat(item.thickness_in) : 0;
+  const w = isNum(item.width_in) ? parseFloat(item.width_in) : 0;
+  const l = isNum(item.length_ft) ? parseFloat(item.length_ft) : 0;
   const pcs = parseInt(item.pieces) || 1;
 
   let bf = 0;
@@ -550,9 +558,9 @@ const server = http.createServer(async (req, res) => {
           name: data.name || 'Untitled Inventory Item',
           species_material: data.species_material || 'Antique Material',
           dimensions_display: data.dimensions_display || '',
-          thickness_in: parseFloat(data.thickness_in) || 0,
-          width_in: parseFloat(data.width_in) || 0,
-          length_ft: parseFloat(data.length_ft) || 0,
+          thickness_in: normalizeDimValue(data.thickness_in),
+          width_in: normalizeDimValue(data.width_in),
+          length_ft: normalizeDimValue(data.length_ft),
           pieces: parseInt(data.pieces) || 1,
           board_feet: parseFloat(data.board_feet) || 0,
           square_feet: parseFloat(data.square_feet) || 0,
@@ -593,12 +601,16 @@ const server = http.createServer(async (req, res) => {
         const itemId = parseInt(itemMatch[1]);
         const data = await parseJsonBody(req);
         
-        // Recalculate BF if dimensions provided
+        // Recalculate BF only when dimensions are pure numbers and BF wasn't manually entered
         const metrics = calculateMetrics(data, db);
-        if (data.thickness_in && data.width_in && data.length_ft) {
+        const isPureNum = (v) => v !== undefined && v !== null && /^\d+(\.\d+)?$/.test(String(v).trim());
+        if (isPureNum(data.thickness_in) && isPureNum(data.width_in) && isPureNum(data.length_ft) && !data.board_feet) {
           data.board_feet = metrics.board_feet;
           data.weight_lbs = metrics.weight_lbs;
         }
+        if (data.thickness_in !== undefined) data.thickness_in = normalizeDimValue(data.thickness_in);
+        if (data.width_in !== undefined) data.width_in = normalizeDimValue(data.width_in);
+        if (data.length_ft !== undefined) data.length_ft = normalizeDimValue(data.length_ft);
 
         // Restrict location to Florez Workshop or Old World Studio if provided
         if (data.yard_location) {
