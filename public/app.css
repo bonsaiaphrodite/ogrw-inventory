@@ -1178,11 +1178,21 @@ body {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   max-height: 90vh;
+  max-height: 90dvh;
+  margin: auto;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--border);
   width: 100%;
+}
+
+.modal-content > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .modal-lg { max-width: 960px; }
@@ -1196,6 +1206,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-shrink: 0;
 }
 
 .modal-header h2 {
@@ -1228,6 +1239,7 @@ body {
   padding: 24px;
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
 }
 
 .modal-footer {
@@ -1237,6 +1249,7 @@ body {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 /* Quick Stock Adjustment Specifics */
