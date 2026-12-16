@@ -429,7 +429,7 @@ const server = http.createServer(async (req, res) => {
         } else if (q.sortBy === 'bay_asc') {
           sql += ` ORDER BY CASE
             WHEN i.bay_location GLOB '[0-9]*' THEN 1
-            WHEN i.bay_location LIKE 'BB%' THEN 2
+            WHEN i.bay_location LIKE 'B-%' OR i.bay_location LIKE 'BB%' THEN 2
             WHEN i.bay_location LIKE 'BM%' THEN 3
             WHEN i.bay_location LIKE 'BR%' THEN 4
             ELSE 9
