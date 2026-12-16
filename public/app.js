@@ -300,10 +300,10 @@ function formatBayBadge(bay) {
 function parseBaySortKey(bay) {
   const clean = formatBayBadge(bay);
   if (!clean) return [9, 9999, 9999, 'ZZZZ'];
-  const m = clean.match(/^(?:(B|BB|BM|BR)-?)?(\d+)-(\d+)/i);
+  const m = clean.match(/^(?:(M|B|BB|BM|BR)-?)?(\d+)-(\d+)/i);
   if (!m) return [8, 9999, 9999, clean];
   const prefix = (m[1] || '').toUpperCase();
-  const sectionRank = prefix === '' ? 1 : (prefix === 'B' || prefix === 'BB') ? 2 : prefix === 'BM' ? 3 : prefix === 'BR' ? 4 : 5;
+  const sectionRank = (prefix === '' || prefix === 'M') ? 1 : (prefix === 'B' || prefix === 'BB') ? 2 : prefix === 'BM' ? 3 : prefix === 'BR' ? 4 : 5;
   return [sectionRank, parseInt(m[2], 10), parseInt(m[3], 10), clean];
 }
 

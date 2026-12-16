@@ -147,13 +147,15 @@ function syncNewFromSeed(db) {
       db.prepare("UPDATE items SET bay_location = '02-09', status = 'Needs Review', updated_at = datetime('now') WHERE sku = 'FLR-FM-PIN-0028' AND bay_location = '02-09 (Stack 09)'").run();
       db.prepare("UPDATE items SET bay_location = '02-10', status = 'Needs Review', updated_at = datetime('now') WHERE sku = 'TIM-FM-PIN-0029' AND bay_location = '02-10 (Stack 10)'").run();
       db.prepare("UPDATE items SET bay_location = TRIM(SUBSTR(bay_location, 5)), updated_at = datetime('now') WHERE bay_location LIKE 'Bay %'").run();
-      const bayNormRows = db.prepare("SELECT id, bay_location, description FROM items WHERE bay_location LIKE 'BB%' OR (bay_location LIKE 'BR%' AND bay_location NOT LIKE 'BR-%') OR (bay_location LIKE 'BM%' AND bay_location NOT LIKE 'BM-%') OR description LIKE '%Bay%'").all();
+      const bayNormRows = db.prepare("SELECT id, bay_location, description FROM items WHERE bay_location GLOB '[0-9]*' OR bay_location LIKE 'B-%' OR bay_location LIKE 'BB%' OR (bay_location LIKE 'BR%' AND bay_location NOT LIKE 'BR-%') OR (bay_location LIKE 'BM%' AND bay_location NOT LIKE 'BM-%') OR description LIKE '%Bay%'").all();
       const bayNormUpd = db.prepare("UPDATE items SET bay_location = ?, description = ?, updated_at = datetime('now') WHERE id = ?");
       for (const r of bayNormRows) {
-        const nextBay = (r.bay_location || '')
-          .replace(/^BB(\d+)/i, 'B-$1')
+        let nextBay = (r.bay_location || '')
+          .replace(/^BB(\d+)/i, 'BB-$1')
+          .replace(/^B-(\d+)/i, 'BB-$1')
           .replace(/^BR(\d+)/i, 'BR-$1')
           .replace(/^BM(\d+)/i, 'BM-$1');
+        if (/^\d/.test(nextBay)) nextBay = `M-${nextBay}`;
         const nextDesc = (r.description || '')
           .replace(/Back Right Bay\s*(\d+)\s*-\s*Stack\s*(\d+)/gi, 'BR-$1-$2')
           .replace(/Back Middle Bay\s*(\d+)\s*-\s*Bundle\s*(\d+)/gi, 'BM-$1-$2')
