@@ -292,6 +292,33 @@ function handleSearchInput() {
   applyFilters();
 }
 
+function formatBayBadge(bay) {
+  if (!bay) return '';
+  return String(bay).replace(/^bay\s*:?\s*/i, '').trim();
+}
+
+function parseBaySortKey(bay) {
+  const clean = formatBayBadge(bay);
+  if (!clean) return [9, 9999, 9999, 'ZZZZ'];
+  const m = clean.match(/^(?:(B|BB|BM|BR)-?)?(\d+)-(\d+)/i);
+  if (!m) return [8, 9999, 9999, clean];
+  const prefix = (m[1] || '').toUpperCase();
+  const sectionRank = prefix === '' ? 1 : (prefix === 'B' || prefix === 'BB') ? 2 : prefix === 'BM' ? 3 : prefix === 'BR' ? 4 : 5;
+  return [sectionRank, parseInt(m[2], 10), parseInt(m[3], 10), clean];
+}
+
+function compareBayLocations(a, b) {
+  const ka = parseBaySortKey(a.bay_location);
+  const kb = parseBaySortKey(b.bay_location);
+  for (let i = 0; i < 3; i++) {
+    if (ka[i] !== kb[i]) return ka[i] - kb[i];
+  }
+  if (ka[3] !== kb[3]) return ka[3].localeCompare(kb[3]);
+  const lotDiff = (a.lot_number || 0) - (b.lot_number || 0);
+  if (lotDiff !== 0) return lotDiff;
+  return (a.sku || '').localeCompare(b.sku || '');
+}
+
 function applyFilters() {
   const search = document.getElementById('filter-search').value.toLowerCase().trim();
   const location = document.getElementById('filter-location').value;
@@ -323,33 +350,6 @@ function applyFilters() {
 
     return true;
   });
-
-function formatBayBadge(bay) {
-  if (!bay) return '';
-  return String(bay).replace(/^bay\s*:?\s*/i, '').trim();
-}
-
-function parseBaySortKey(bay) {
-  const clean = formatBayBadge(bay);
-  if (!clean) return [9, 9999, 9999, 'ZZZZ'];
-  const m = clean.match(/^(?:(B|BB|BM|BR)-?)?(\d+)-(\d+)/i);
-  if (!m) return [8, 9999, 9999, clean];
-  const prefix = (m[1] || '').toUpperCase();
-  const sectionRank = prefix === '' ? 1 : (prefix === 'B' || prefix === 'BB') ? 2 : prefix === 'BM' ? 3 : prefix === 'BR' ? 4 : 5;
-  return [sectionRank, parseInt(m[2], 10), parseInt(m[3], 10), clean];
-}
-
-function compareBayLocations(a, b) {
-  const ka = parseBaySortKey(a.bay_location);
-  const kb = parseBaySortKey(b.bay_location);
-  for (let i = 0; i < 3; i++) {
-    if (ka[i] !== kb[i]) return ka[i] - kb[i];
-  }
-  if (ka[3] !== kb[3]) return ka[3].localeCompare(kb[3]);
-  const lotDiff = (a.lot_number || 0) - (b.lot_number || 0);
-  if (lotDiff !== 0) return lotDiff;
-  return (a.sku || '').localeCompare(b.sku || '');
-}
 
   state.filteredItems.sort((a, b) => {
     if (sort === 'bay_asc') {
