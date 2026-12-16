@@ -426,6 +426,14 @@ const server = http.createServer(async (req, res) => {
           sql += ` ORDER BY i.board_feet DESC`;
         } else if (q.sortBy === 'sku_asc') {
           sql += ` ORDER BY i.sku ASC`;
+        } else if (q.sortBy === 'bay_asc') {
+          sql += ` ORDER BY CASE
+            WHEN i.bay_location GLOB '[0-9]*' THEN 1
+            WHEN i.bay_location LIKE 'BB%' THEN 2
+            WHEN i.bay_location LIKE 'BM%' THEN 3
+            WHEN i.bay_location LIKE 'BR%' THEN 4
+            ELSE 9
+          END ASC, i.bay_location ASC, COALESCE(i.lot_number, 9999) ASC, i.sku ASC`;
         } else {
           const validSortCols = ['id', 'sku', 'name', 'board_feet', 'square_feet', 'target_price', 'pieces', 'category_code', 'status', 'yard_location'];
           const sortCol = validSortCols.includes(q.sortBy) ? q.sortBy : 'id';

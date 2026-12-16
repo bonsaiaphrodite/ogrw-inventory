@@ -324,12 +324,36 @@ function applyFilters() {
     return true;
   });
 
+function formatBayBadge(bay) {
+  if (!bay) return '';
+  return String(bay).replace(/^bay\s*:?\s*/i, '').trim();
+}
+
+function parseBaySortKey(bay) {
+  const clean = formatBayBadge(bay);
+  if (!clean) return [9, 9999, 9999, 'ZZZZ'];
+  const m = clean.match(/^(BB|BM|BR)?(\d+)-(\d+)/i);
+  if (!m) return [8, 9999, 9999, clean];
+  const prefix = (m[1] || '').toUpperCase();
+  const sectionRank = prefix === '' ? 1 : prefix === 'BB' ? 2 : prefix === 'BM' ? 3 : prefix === 'BR' ? 4 : 5;
+  return [sectionRank, parseInt(m[2], 10), parseInt(m[3], 10), clean];
+}
+
+function compareBayLocations(a, b) {
+  const ka = parseBaySortKey(a.bay_location);
+  const kb = parseBaySortKey(b.bay_location);
+  for (let i = 0; i < 3; i++) {
+    if (ka[i] !== kb[i]) return ka[i] - kb[i];
+  }
+  if (ka[3] !== kb[3]) return ka[3].localeCompare(kb[3]);
+  const lotDiff = (a.lot_number || 0) - (b.lot_number || 0);
+  if (lotDiff !== 0) return lotDiff;
+  return (a.sku || '').localeCompare(b.sku || '');
+}
+
   state.filteredItems.sort((a, b) => {
     if (sort === 'bay_asc') {
-      const bayA = a.bay_location || 'ZZZZ';
-      const bayB = b.bay_location || 'ZZZZ';
-      if (bayA !== bayB) return bayA.localeCompare(bayB);
-      return (a.lot_number || 0) - (b.lot_number || 0);
+      return compareBayLocations(a, b);
     }
     if (sort === 'price_desc') return (b.target_price || 0) - (a.target_price || 0);
     if (sort === 'price_asc') return (a.target_price || 0) - (b.target_price || 0);
@@ -450,7 +474,7 @@ function renderTable() {
         </td>
         <td>
           <span class="sku-tag" onclick="openItemDetail(${it.id})" style="cursor: pointer;">${it.sku}</span>
-          ${it.bay_location ? `<div class="badge-bay">${/^(bay\b|bb\d|br\d)/i.test(it.bay_location) ? it.bay_location : `Bay ${it.bay_location}`}</div>` : (it.bundle_ref && it.bundle_ref.startsWith('Bay ') ? `<div class="badge-bay">${it.bundle_ref}</div>` : '')}
+          ${it.bay_location ? `<div class="badge-bay">${formatBayBadge(it.bay_location)}</div>` : (it.bundle_ref && it.bundle_ref.startsWith('Bay ') ? `<div class="badge-bay">${formatBayBadge(it.bundle_ref)}</div>` : '')}
         </td>
         <td>
           <div class="item-name-cell" onclick="openItemDetail(${it.id})" style="cursor: pointer;">${it.name}</div>
@@ -667,8 +691,8 @@ async function openItemDetail(id) {
     document.getElementById('modal-item-location').innerText = it.yard_location;
     document.getElementById('modal-item-location').className = `badge ${it.yard_location === 'Florez Workshop' ? 'badge-florez' : 'badge-studio'}`;
     document.getElementById('modal-item-title').innerText = it.name;
-    const bayDisplay = it.bay_location || (it.bundle_ref && it.bundle_ref.startsWith('Bay ') ? it.bundle_ref.replace('Bay ', '') : '');
-    document.getElementById('modal-item-sku').innerText = `${it.sku}${bayDisplay ? ` · Bay: ${bayDisplay}` : ''} · Location: ${it.yard_location}`;
+    const bayDisplay = formatBayBadge(it.bay_location || it.bundle_ref || '');
+    document.getElementById('modal-item-sku').innerText = `${it.sku}${bayDisplay ? ` · ${bayDisplay}` : ''} · Location: ${it.yard_location}`;
 
     // Specs
     document.getElementById('detail-loc').innerText = it.yard_location;
@@ -1781,7 +1805,7 @@ function renderCsvPreview() {
   tbody.innerHTML = state.parsedCsvItems.map(it => `
     <tr>
       <td><span class="sku-tag" style="font-size: 0.75rem;">${it.sku || `#${it.lot_number}`}</span></td>
-      <td>${it.bay_location ? `<span class="badge-bay">${/^(bay\b|bb\d|br\d)/i.test(it.bay_location) ? it.bay_location : `Bay ${it.bay_location}`}</span>` : '—'}</td>
+      <td>${it.bay_location ? `<span class="badge-bay">${formatBayBadge(it.bay_location)}</span>` : '—'}</td>
       <td><strong>${it.name}</strong></td>
       <td><span class="badge" style="font-size: 0.7rem; padding: 2px 6px;">${it.category_code}</span></td>
       <td>${it.species_material}</td>

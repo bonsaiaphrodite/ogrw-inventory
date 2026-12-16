@@ -144,6 +144,9 @@ function syncNewFromSeed(db) {
           }
         }
       }
+      db.prepare("UPDATE items SET bay_location = '02-09', status = 'Needs Review', updated_at = datetime('now') WHERE sku = 'FLR-FM-PIN-0028' AND bay_location = '02-09 (Stack 09)'").run();
+      db.prepare("UPDATE items SET bay_location = '02-10', status = 'Needs Review', updated_at = datetime('now') WHERE sku = 'TIM-FM-PIN-0029' AND bay_location = '02-10 (Stack 10)'").run();
+      db.prepare("UPDATE items SET bay_location = TRIM(SUBSTR(bay_location, 5)), updated_at = datetime('now') WHERE bay_location LIKE 'Bay %'").run();
       db.exec('COMMIT');
     } catch (txErr) {
       db.exec('ROLLBACK');
