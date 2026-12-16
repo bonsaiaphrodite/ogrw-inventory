@@ -63,12 +63,99 @@ function getDb() {
         dbInstance = new DatabaseSync(DB_PATH);
         dbInstance.exec('PRAGMA foreign_keys = ON;');
         initSchema(dbInstance);
+      } else if (DB_PATH !== SEED_DB_PATH && fs.existsSync(SEED_DB_PATH)) {
+        syncNewFromSeed(dbInstance);
       }
     } catch (err) {
       console.warn('[DB] Auto-seed check warning:', err.message);
     }
   }
   return dbInstance;
+}
+
+function syncNewFromSeed(db) {
+  let seedDb;
+  try {
+    seedDb = new DatabaseSync(SEED_DB_PATH, { readOnly: true });
+  } catch (err) {
+    console.warn('[DB] Could not open seed DB for sync:', err.message);
+    return;
+  }
+
+  try {
+    const existingRows = db.prepare('SELECT id, sku, bay_location FROM items').all();
+    const skuToId = new Map();
+    const existingBays = new Set();
+    for (const r of existingRows) {
+      if (r.sku) skuToId.set(r.sku, r.id);
+      if (r.bay_location) existingBays.add(r.bay_location);
+    }
+
+    const dbCols = new Set(db.prepare('PRAGMA table_info(items)').all().map(c => c.name));
+    const seedCols = seedDb.prepare('PRAGMA table_info(items)').all().map(c => c.name);
+    const sharedCols = seedCols.filter(c => c !== 'id' && dbCols.has(c));
+
+    const colList = sharedCols.join(', ');
+    const paramList = sharedCols.map(c => `@${c}`).join(', ');
+    const insertItem = db.prepare(`INSERT INTO items (${colList}) VALUES (${paramList})`);
+    const insertPhoto = db.prepare(
+      'INSERT INTO photos (item_id, file_path, url_path, caption, is_primary, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    );
+    const countPhotos = db.prepare('SELECT COUNT(*) as c FROM photos WHERE item_id = ?');
+
+    const seedItems = seedDb.prepare('SELECT * FROM items').all();
+    const seedPhotosByItemId = new Map();
+    for (const p of seedDb.prepare('SELECT * FROM photos').all()) {
+      if (!seedPhotosByItemId.has(p.item_id)) seedPhotosByItemId.set(p.item_id, []);
+      seedPhotosByItemId.get(p.item_id).push(p);
+    }
+
+    let itemsAdded = 0;
+    let photosAdded = 0;
+
+    db.exec('BEGIN');
+    try {
+      for (const item of seedItems) {
+        let targetId = skuToId.get(item.sku);
+        if (!targetId && (!item.bay_location || !existingBays.has(item.bay_location))) {
+          const params = {};
+          for (const c of sharedCols) params[c] = item[c];
+          const res = insertItem.run(params);
+          targetId = Number(res.lastInsertRowid);
+          if (item.sku) skuToId.set(item.sku, targetId);
+          if (item.bay_location) existingBays.add(item.bay_location);
+          itemsAdded++;
+        }
+
+        if (targetId && seedPhotosByItemId.has(item.id)) {
+          const existingPhotoCount = countPhotos.get(targetId).c;
+          if (existingPhotoCount === 0) {
+            for (const p of seedPhotosByItemId.get(item.id)) {
+              insertPhoto.run(
+                targetId,
+                p.file_path,
+                p.url_path,
+                p.caption,
+                p.is_primary,
+                p.created_at || new Date().toISOString()
+              );
+              photosAdded++;
+            }
+          }
+        }
+      }
+      db.exec('COMMIT');
+    } catch (txErr) {
+      db.exec('ROLLBACK');
+      throw txErr;
+    }
+
+    if (itemsAdded > 0 || photosAdded > 0) {
+      console.log(`[DB] Synced ${itemsAdded} new items and ${photosAdded} photos from seed snapshot.`);
+    }
+  } finally {
+    seedDb.close();
+  }
 }
 
 function initSchema(db) {
